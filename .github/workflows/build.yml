@@ -1,0 +1,25 @@
+name: Jar derle
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Forge MDK indir ve derle
+        run: |
+          curl -fL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2859/forge-1.12.2-14.23.5.2859-mdk.zip
+          unzip -q mdk.zip -d mdk
+          rm -rf mdk/src
+          unzip -q DirtConverter-1.12.2-kaynak.zip 'src/*' -d mdk
+          cd mdk
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+          cp build/libs/*.jar ../dirtconverter-1.0.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DirtConverter-jar
+          path: dirtconverter-1.0.jar

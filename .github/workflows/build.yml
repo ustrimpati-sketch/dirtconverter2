@@ -1,4 +1,4 @@
-name: Jar derle
+name: Zipten jar yap
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -9,17 +9,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
-      - name: Forge MDK indir ve derle
+      - name: Zipleri bul ve derle
         run: |
-          curl -fL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2859/forge-1.12.2-14.23.5.2859-mdk.zip
-          unzip -q mdk.zip -d mdk
-          rm -rf mdk/src
-          unzip -q DirtConverter-1.12.2-kaynak.zip 'src/*' -d mdk
-          cd mdk
-          chmod +x gradlew
-          ./gradlew build --no-daemon
-          cp build/libs/*.jar ../dirtconverter-1.0.jar
+          curl -fL -o /tmp/mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2859/forge-1.12.2-14.23.5.2859-mdk.zip
+          mkdir -p cikti
+          shopt -s nullglob
+          for zip in *.zip; do
+            name="${zip%.zip}"
+            work="$(mktemp -d)"
+            unzip -q "$zip" -d "$work/kaynak"
+            src="$(find "$work/kaynak" -type d -path '*/src/main' | head -n 1)"
+            if [ -z "$src" ]; then
+              echo "::warning::$zip icinde src/main klasoru yok, atlandi"
+              continue
+            fi
+            unzip -q /tmp/mdk.zip -d "$work/mdk"
+            rm -rf "$work/mdk/src"
+            cp -r "$(dirname "$src")" "$work/mdk/src"
+            (cd "$work/mdk" && chmod +x gradlew && ./gradlew build --no-daemon)
+            jars=("$work"/mdk/build/libs/*.jar)
+            cp "${jars[0]}" "cikti/$name.jar"
+          done
+          ls cikti
       - uses: actions/upload-artifact@v4
         with:
-          name: DirtConverter-jar
-          path: dirtconverter-1.0.jar
+          name: jar-dosyalari
+          path: cikti/*.jar
+          if-no-files-found: error
